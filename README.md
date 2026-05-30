@@ -36,6 +36,21 @@ These skills run on top of **remio**, a local app that does the heavy lifting on
 
 Install and open the remio desktop app, then the skills work automatically: **https://remio.ai/**
 
+## How remio compares on document parsing
+
+PDF parsing today splits into two camps, and remio is built to avoid both compromises:
+
+| File | Pages | Type | anthropic-skills:pdf (pdfplumber) | **remio** | MinerU (pipeline backend) |
+| --- | --- | --- | --- | --- | --- |
+| Stripe invoice | 2 | text + simple table | 0.05s — 1.2K chars, plain text | **0.7s — 1.2K chars, Markdown** | 41s — 2.2K chars, Markdown + HTML tables |
+| Health report | 14 | scanned (image-only) | 0.01s — **26 chars (empty)** | **9.1s — 13.3K chars, Markdown** | 99s — 22.5K chars, Markdown + HTML tables |
+| DeepSeek-V4 paper | 58 | dense text + figures + tables | 2.3s — 159K chars, plain text (words glued, charts mangled) | **9.7s — 102K chars, Markdown** | 128s — 194K chars, Markdown + HTML tables |
+
+*Three real PDFs, copied to a non-synced folder to defeat any cache. Measured on an M-series Mac.*
+
+- **vs text-layer extractors like `pdfplumber`** — they return 26 characters from a scanned health report, glue words together (`"Mixture-of-Experts(MoE)languagemodels"`), and flatten chart axis labels into a numeric soup mid-abstract. remio always produces readable Markdown.
+- **vs heavy vision pipelines like [MinerU](https://github.com/opendatalab/MinerU)** — same output quality, ~10× faster, and remio emits compact Markdown tables instead of `<table><tr><td rowspan="1" colspan="1">…</td></tr></table>` HTML that bloats LLM token costs without adding information. Parsed output is also cached by file mtime, so repeated reads return in ~40ms.
+
 ## License
 
 [MIT](./LICENSE)
